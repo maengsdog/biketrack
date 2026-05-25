@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BikeTrak — Inventory & Budget Sales</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #181818;
+    --surface2: #222222;
+    --border: #2a2a2a;
+    --border2: #333;
+    --text: #f0f0f0;
+    --muted: #777;
+    --accent: #c8f751;
+    --accent2: #a8d930;
+    --red: #ff5b5b;
+    --blue: #5b9fff;
+    --amber: #ffb347;
+    --teal: #3ecfb2;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(15,15,15,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem; height: 60px;
+  }
+  .logo { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .nav-tabs { display: flex; gap: 4px; }
+  .tab-btn {
+    background: none; border: none; color: var(--muted);
+    font-family: 'Syne', sans-serif; font-size: 0.82rem; font-weight: 500;
+    padding: 6px 14px; border-radius: 6px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--surface); }
+  .tab-btn.active { background: var(--accent); color: #0f0f0f; }
+
+  /* MAIN */
+  main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* DASHBOARD */
+  .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0;
+    width: 3px; height: 100%; background: var(--accent-color, var(--accent));
+  }
+  .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .stat-value { font-size: 1.7rem; font-weight: 700; font-family: 'DM Mono', monospace; }
+  .stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
+  .section-title {
+    font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 2px; color: var(--muted); margin-bottom: 1rem;
+  }
+
+  /* TABLES */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  thead tr { background: var(--surface2); border-bottom: 1px solid var(--border); }
+  th { padding: 10px 14px; text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tbody tr { background: var(--surface); transition: background 0.1s; }
+  tbody tr:hover { background: var(--surface2); }
+  .mono { font-family: 'DM Mono', monospace; font-size: 0.83rem; }
+  .badge {
+    display: inline-block; padding: 3px 9px;
+    border-radius: 20px; font-size: 0.7rem; font-weight: 600;
+  }
+  .badge-green { background: rgba(62,207,178,0.15); color: var(--teal); }
+  .badge-red { background: rgba(255,91,91,0.15); color: var(--red); }
+  .badge-amber { background: rgba(255,179,71,0.15); color: var(--amber); }
+  .badge-blue { background: rgba(91,159,255,0.15); color: var(--blue); }
+
+  /* FORMS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .card-title { font-size: 0.95rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px; }
+  .card-title svg { opacity: 0.6; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); font-weight: 500; }
+  input, select {
+    background: var(--surface2); border: 1px solid var(--border2);
+    color: var(--text); font-family: 'Syne', sans-serif; font-size: 0.875rem;
+    padding: 9px 12px; border-radius: var(--radius-sm);
+    transition: border-color 0.15s; outline: none;
+    width: 100%;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+  .btn {
+    padding: 10px 20px; border-radius: var(--radius-sm);
+    font-family: 'Syne', sans-serif; font-size: 0.875rem; font-weight: 600;
+    cursor: pointer; border: none; transition: all 0.15s; white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: #0f0f0f; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-danger { background: rgba(255,91,91,0.15); color: var(--red); border: 1px solid rgba(255,91,91,0.3); }
+  .btn-danger:hover { background: rgba(255,91,91,0.25); }
+  .btn-sm { padding: 5px 11px; font-size: 0.75rem; }
+
+  .profit-preview {
+    background: var(--surface2); border-radius: var(--radius-sm);
+    padding: 12px 16px; margin-top: 12px;
+    display: flex; gap: 1.5rem; flex-wrap: wrap;
+  }
+  .profit-item { font-size: 0.8rem; color: var(--muted); }
+  .profit-item span { color: var(--accent); font-family: 'DM Mono', monospace; font-weight: 500; }
+
+  .stocks-low { color: var(--red); }
+  .stocks-ok { color: var(--teal); }
+
+  .row-actions { display: flex; gap: 6px; }
+
+  /* Recent activity */
+  .activity-list { display: flex; flex-direction: column; gap: 8px; }
+  .activity-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 14px;
+    font-size: 0.82rem;
+  }
+  .activity-name { font-weight: 500; }
+  .activity-meta { color: var(--muted); font-size: 0.75rem; margin-top: 2px; }
+  .activity-amount { font-family: 'DM Mono', monospace; font-size: 0.85rem; }
+
+  .empty-state {
+    text-align: center; padding: 3rem 1rem;
+    color: var(--muted); font-size: 0.875rem;
+  }
+  .empty-state div { font-size: 2rem; margin-bottom: 8px; opacity: 0.4; }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--surface); border: 1px solid var(--accent);
+    color: var(--accent); padding: 10px 18px;
+    border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 500;
+    transform: translateY(60px); opacity: 0;
+    transition: all 0.25s; z-index: 999;
+    max-width: 280px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  /* LAYOUT HELPERS */
+  .flex-between { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 1.25rem; }
+  .gap-8 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  @media (max-width: 600px) {
+    nav { padding: 0 1rem; }
+    .nav-tabs .tab-btn { padding: 6px 10px; font-size: 0.75rem; }
+    main { padding: 1rem; }
+    .stat-value { font-size: 1.3rem; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Bike<span>Trak</span></div>
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="tab-btn" onclick="showPage('products')">Produkto</button>
+    <button class="tab-btn" onclick="showPage('sales')">Benta</button>
+    <button class="tab-btn" onclick="showPage('expenses')">Gastos</button>
+  </div>
+</nav>
+
+<main>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="page-dashboard" class="page active">
+  <!-- BUDGET INPUT CARD -->
+  <div class="card" style="margin-bottom: 1.5rem;">
+    <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: end;">
+      <div class="form-group">
+        <label style="color: var(--accent);">Magkano ang Total Budget mo? (₱)</label>
+        <input type="number" id="dash-budget-input" placeholder="e.g. 10000" onchange="updateBudget(this.value)" />
+      </div>
+      <div style="font-size: 0.8rem; color: var(--muted); padding-bottom: 8px;">
+        💡 Auto-calculate ang matitira kapag nag-add ka sa <strong>Gastos</strong> tab.
+      </div>
+    </div>
+  </div>
+
+  <div class="dash-grid" id="dash-stats"></div>
+
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom:2rem;" class="dash-lower">
+    <div>
+      <p class="section-title">Pinakabagong Benta</p>
+      <div class="activity-list" id="recent-sales"></div>
+    </div>
+    <div>
+      <p class="section-title">Pinakabagong Gastos</p>
+      <div class="activity-list" id="recent-expenses"></div>
+    </div>
+  </div>
+
+  <p class="section-title">Mababang Stock ⚠️</p>
+  <div id="low-stock-list"></div>
+</div>
+
+<!-- ===== PRODUCTS ===== -->
+<div id="page-products" class="page">
+  <div class="card">
+    <div class="card-title">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      Mag-add ng Produkto
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Pangalan ng Produkto</label>
+        <input type="text" id="p-name" placeholder="e.g. Frame, Wheelset..." />
+      </div>
+      <div class="form-group">
+        <label>Kategorya</label>
+        <input type="text" id="p-category" placeholder="e.g. Frame Parts..." />
+      </div>
+      <div class="form-group">
+        <label>Cost Price (₱)</label>
+        <input type="number" id="p-cost" placeholder="0.00" min="0" oninput="updateProfit()" />
+      </div>
+      <div class="form-group">
+        <label>Selling Price (₱)</label>
+        <input type="number" id="p-sell" placeholder="0.00" min="0" oninput="updateProfit()" />
+      </div>
+      <div class="form-group">
+        <label>Stocks (qty)</label>
+        <input type="number" id="p-stocks" placeholder="0" min="0" />
+      </div>
+    </div>
+    <div class="profit-preview" id="profit-preview" style="display:none">
+      <div class="profit-item">Puhunan: <span id="prev-cost">₱0</span></div>
+      <div class="profit-item">Benta: <span id="prev-sell">₱0</span></div>
+      <div class="profit-item">Tubo bawat piraso: <span id="prev-profit">₱0</span></div>
+      <div class="profit-item">Margin: <span id="prev-margin">0%</span></div>
+    </div>
+    <div style="margin-top:1rem;">
+      <button class="btn btn-primary" onclick="addProduct()">I-save ang Produkto</button>
+    </div>
+  </div>
+
+  <div class="flex-between">
+    <p class="section-title" style="margin:0">Lahat ng Produkto</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Produkto</th><th>Kategorya</th><th>Cost ₱</th>
+        <th>Sell ₱</th><th>Tubo ₱</th><th>Stocks</th><th>Aksyon</th>
+      </tr></thead>
+      <tbody id="products-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== SALES ===== -->
+<div id="page-sales" class="page">
+  <div class="card">
+    <div class="card-title">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.5 6M17 13l1.5 6M9 19a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm10 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/></svg>
+      I-record ang Benta
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Produkto</label>
+        <select id="s-product" onchange="onSaleProductChange()">
+          <option value="">— Pumili ng Produkto —</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Dami (qty)</label>
+        <input type="number" id="s-qty" placeholder="1" min="1" value="1" oninput="calcSaleTotal()" />
+      </div>
+      <div class="form-group">
+        <label>Selling Price (₱)</label>
+        <input type="number" id="s-price" placeholder="0.00" oninput="calcSaleTotal()" />
+      </div>
+      <div class="form-group">
+        <label>Petsa</label>
+        <input type="date" id="s-date" />
+      </div>
+    </div>
+    <div class="profit-preview" id="sale-preview" style="display:none">
+      <div class="profit-item">Puhunan: <span id="sp-cost">₱0</span></div>
+      <div class="profit-item">Total Benta: <span id="sp-total">₱0</span></div>
+      <div class="profit-item">Tubo: <span id="sp-profit">₱0</span></div>
+      <div class="profit-item">Available Stock: <span id="sp-stock">0</span></div>
+    </div>
+    <div style="margin-top:1rem;">
+      <button class="btn btn-primary" onclick="recordSale()">I-record ang Benta</button>
+    </div>
+  </div>
+
+  <div class="flex-between">
+    <p class="section-title" style="margin:0">History ng Benta</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Petsa</th><th>Produkto</th><th>Qty</th>
+        <th>Price ₱</th><th>Total ₱</th><th>Cost ₱</th><th>Tubo ₱</th><th></th>
+      </tr></thead>
+      <tbody id="sales-table"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== EXPENSES ===== -->
+<div id="page-expenses" class="page">
+  <div class="card">
+    <div class="card-title">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="10"/></svg>
+      I-track ang Gastos
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Uri ng Gastos</label>
+        <select id="e-type">
+          <option value="wholebike">Wholebike</option>
+          <option value="parts">Bike Parts</option>
+          <option value="shipping">Shipping</option>
+          <option value="repaint">Repaint</option>
+          <option value="meetup">Meetup</option>
+          <option value="other">Iba pa</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Paliwanag</label>
+        <input type="text" id="e-desc" placeholder="e.g. Bumili ng Built Bike, Handlebar..." />
+      </div>
+      <div class="form-group">
+        <label>Halaga (₱)</label>
+        <input type="number" id="e-amount" placeholder="0.00" min="0" />
+      </div>
+      <div class="form-group">
+        <label>Petsa</label>
+        <input type="date" id="e-date" />
+      </div>
+    </div>
+    <div style="margin-top:1rem;">
+      <button class="btn btn-primary" onclick="addExpense()">I-save ang Gastos</button>
+    </div>
+  </div>
+
+  <div class="flex-between">
+    <p class="section-title" style="margin:0">History ng Gastos</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Petsa</th><th>Uri</th><th>Paliwanag</th><th>Halaga ₱</th><th></th>
+      </tr></thead>
+      <tbody id="expenses-table"></tbody>
+    </table>
+  </div>
+</div>
+
+</main>
+<div id="toast"></div>
+
+<style>
+@media (max-width: 640px) {
+  .dash-lower { grid-template-columns: 1fr !important; }
+}
+</style>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+let products = JSON.parse(localStorage.getItem('bt_products') || '[]');
+let sales = JSON.parse(localStorage.getItem('bt_sales') || '[]');
+let expenses = JSON.parse(localStorage.getItem('bt_expenses') || '[]');
+let totalBudget = parseFloat(localStorage.getItem('bt_budget') || '0');
+
+function save() {
+  localStorage.setItem('bt_products', JSON.stringify(products));
+  localStorage.setItem('bt_sales', JSON.stringify(sales));
+  localStorage.setItem('bt_expenses', JSON.stringify(expenses));
+  localStorage.setItem('bt_budget', totalBudget.toString());
+}
+
+// ─── NAV ──────────────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'products') renderProducts();
+  if (id === 'sales') { renderSales(); populateSaleDropdown(); }
+  if (id === 'expenses') renderExpenses();
+}
+
+// ─── BUDGET CONTROLLER ────────────────────────────────────────────────────────
+function updateBudget(val) {
+  totalBudget = parseFloat(val) || 0;
+  save();
+  renderDashboard();
+  toast('✓ Na-update ang iyong budget!');
+}
+
+// ─── PRODUCTS ────────────────────────────────────────────────────────────────
+function updateProfit() {
+  const cost = parseFloat(document.getElementById('p-cost').value) || 0;
+  const sell = parseFloat(document.getElementById('p-sell').value) || 0;
+  const prev = document.getElementById('profit-preview');
+  if (cost > 0 || sell > 0) {
+    prev.style.display = 'flex';
+    document.getElementById('prev-cost').textContent = fmt(cost);
+    document.getElementById('prev-sell').textContent = fmt(sell);
+    const profit = sell - cost;
+    const margin = sell > 0 ? ((profit / sell) * 100).toFixed(1) : '0.0';
+    document.getElementById('prev-profit').textContent = fmt(profit);
+    document.getElementById('prev-margin').textContent = margin + '%';
+  } else { prev.style.display = 'none'; }
+}
+
+function addProduct() {
+  const name = document.getElementById('p-name').value.trim();
+  const cat = document.getElementById('p-category').value.trim();
+  const cost = parseFloat(document.getElementById('p-cost').value);
+  const sell = parseFloat(document.getElementById('p-sell').value);
+  const stocks = parseInt(document.getElementById('p-stocks').value) || 0;
+  if (!name) return toast('Maglagay ng pangalan ng produkto!');
+  if (isNaN(cost) || isNaN(sell)) return toast('Maglagay ng presyo!');
+  products.push({ id: Date.now(), name, cat: cat || 'Uncategorized', cost, sell, stocks });
+  save(); renderProducts();
+  document.getElementById('p-name').value = '';
+  document.getElementById('p-category').value = '';
+  document.getElementById('p-cost').value = '';
+  document.getElementById('p-sell').value = '';
+  document.getElementById('p-stocks').value = '';
+  document.getElementById('profit-preview').style.display = 'none';
+  toast('✓ Nai-save na ang produkto!');
+}
+
+function deleteProduct(id) {
+  if (!confirm('I-delete ang produktong ito?')) return;
+  products = products.filter(p => p.id !== id);
+  save(); renderProducts();
+  toast('Deleted.');
+}
+
+function renderProducts() {
+  const tbody = document.getElementById('products-table');
+  if (!products.length) { tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div>📦</div>Wala pang produkto. Mag-add na!</div></td></tr>'; return; }
+  tbody.innerHTML = products.map(p => {
+    const profit = p.sell - p.cost;
+    const stockClass = p.stocks <= 2 ? 'stocks-low' : 'stocks-ok';
+    return `<tr>
+      <td><strong>${p.name}</strong></td>
+      <td><span class="badge badge-amber">${p.cat}</span></td>
+      <td class="mono">${fmt(p.cost)}</td>
+      <td class="mono">${fmt(p.sell)}</td>
+      <td class="mono" style="color:var(--accent)">${fmt(profit)}</td>
+      <td class="mono ${stockClass}">${p.stocks}</td>
+      <td>
+        <div class="row-actions">
+          <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">Del</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── SALES ───────────────────────────────────────────────────────────────────
+function populateSaleDropdown() {
+  const sel = document.getElementById('s-product');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Pumili ng Produkto —</option>' +
+    products.map(p => `<option value="${p.id}" data-cost="${p.cost}" data-sell="${p.sell}" data-stock="${p.stocks}">${p.name} (Stock: ${p.stocks})</option>`).join('');
+  if (cur) sel.value = cur;
+}
+
+function onSaleProductChange() {
+  const sel = document.getElementById('s-product');
+  const opt = sel.options[sel.selectedIndex];
+  if (opt && opt.value) {
+    document.getElementById('s-price').value = opt.dataset.sell;
+    calcSaleTotal();
+  } else {
+    document.getElementById('sale-preview').style.display = 'none';
+  }
+}
+
+function calcSaleTotal() {
+  const sel = document.getElementById('s-product');
+  const opt = sel.options[sel.selectedIndex];
+  if (!opt || !opt.value) return;
+  const qty = parseInt(document.getElementById('s-qty').value) || 0;
+  const price = parseFloat(document.getElementById('s-price').value) || 0;
+  const cost = parseFloat(opt.dataset.cost) || 0;
+  const stock = parseInt(opt.dataset.stock) || 0;
+  document.getElementById('sale-preview').style.display = 'flex';
+  document.getElementById('sp-cost').textContent = fmt(cost * qty);
+  document.getElementById('sp-total').textContent = fmt(price * qty);
+  document.getElementById('sp-profit').textContent = fmt((price - cost) * qty);
+  document.getElementById('sp-stock').textContent = stock;
+}
+
+function recordSale() {
+  const sel = document.getElementById('s-product');
+  const pid = parseInt(sel.value);
+  if (!pid) return toast('Pumili ng produkto!');
+  const qty = parseInt(document.getElementById('s-qty').value) || 0;
+  const price = parseFloat(document.getElementById('s-price').value);
+  const date = document.getElementById('s-date').value || today();
+  if (qty <= 0) return toast('Maglagay ng dami!');
+  if (isNaN(price)) return toast('Maglagay ng selling price!');
+  const prod = products.find(p => p.id === pid);
+  if (!prod) return toast('Hindi mahanap ang produkto!');
+  if (prod.stocks < qty) return toast(`Kulang ang stock! Available: ${prod.stocks}`);
+  prod.stocks -= qty;
+  const profit = (price - prod.cost) * qty;
+  sales.push({ id: Date.now(), pid, name: prod.name, qty, price, cost: prod.cost, total: price * qty, profit, date });
+  save(); renderSales(); populateSaleDropdown(); calcSaleTotal();
+  document.getElementById('s-qty').value = '1';
+  document.getElementById('sale-preview').style.display = 'none';
+  toast(`✓ Nabenta! Tubo: ${fmt(profit)}`);
+}
+
+function deleteSale(id) {
+  if (!confirm('I-delete ang sale record na ito? Hindi mababalik ang stock.')) return;
+  sales = sales.filter(s => s.id !== id);
+  save(); renderSales();
+  toast('Deleted.');
+}
+
+function renderSales() {
+  const tbody = document.getElementById('sales-table');
+  if (!sales.length) { tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div>🧾</div>Wala pang recorded na benta.</div></td></tr>'; return; }
+  const sorted = [...sales].sort((a, b) => b.id - a.id);
+  tbody.innerHTML = sorted.map(s => `<tr>
+    <td>${s.date}</td>
+    <td>${s.name}</td>
+    <td class="mono">${s.qty}</td>
+    <td class="mono">${fmt(s.price)}</td>
+    <td class="mono">${fmt(s.total)}</td>
+    <td class="mono" style="color:var(--muted)">${fmt(s.cost * s.qty)}</td>
+    <td class="mono" style="color:var(--accent)">${fmt(s.profit)}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="deleteSale(${s.id})">Del</button></td>
+  </tr>`).join('');
+}
+
+// ─── EXPENSES ────────────────────────────────────────────────────────────────
+function addExpense() {
+  const type = document.getElementById('e-type').value;
+  const desc = document.getElementById('e-desc').value.trim();
+  const amount = parseFloat(document.getElementById('e-amount').value);
+  const date = document.getElementById('e-date').value || today();
+  if (!desc) return toast('Maglagay ng paliwanag!');
+  if (isNaN(amount) || amount <= 0) return toast('Maglagay ng halaga!');
+  expenses.push({ id: Date.now(), type, desc, amount, date });
+  save(); renderExpenses();
+  document.getElementById('e-desc').value = '';
+  document.getElementById('e-amount').value = '';
+  toast('✓ Nai-save ang gastos!');
+}
+
+// Naka-map dito para sa tamang CSS Badge classes
+const expenseBadges = {
+  wholebike: 'badge-blue',
+  parts: 'badge-amber',
+  shipping: 'badge-blue',
+  repaint: 'badge-amber',
+  meetup: 'badge-green',
+  other: ''
+};
+
+function deleteExpense(id) {
+  if (!confirm('I-delete ang gastos na ito?')) return;
+  expenses = expenses.filter(e => e.id !== id);
+  save(); renderExpenses();
+  toast('Deleted.');
+}
+
+function renderExpenses() {
+  const tbody = document.getElementById('expenses-table');
+  if (!expenses.length) { tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><div>💸</div>Wala pang gastos na na-track.</div></td></tr>'; return; }
+  const sorted = [...expenses].sort((a, b) => b.id - a.id);
+  
+  tbody.innerHTML = sorted.map(e => {
+    const badgeClass = expenseBadges[e.type] || '';
+    return `<tr>
+      <td>${e.date}</td>
+      <td><span class="badge ${badgeClass}">${capitalize(e.type)}</span></td>
+      <td>${e.desc}</td>
+      <td class="mono" style="color:var(--red)">${fmt(e.amount)}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteExpense(${e.id})">Del</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+function renderDashboard() {
+  // Siguraduhing tugma ang input sa current saved budget
+  const budgetInput = document.getElementById('dash-budget-input');
+  if(budgetInput) budgetInput.value = totalBudget || '';
+
+  const totalCapital = products.reduce((s, p) => s + p.cost * p.stocks, 0);
+  const totalSalesAmt = sales.reduce((s, r) => s + r.total, 0);
+  const totalProfit = sales.reduce((s, r) => s + r.profit, 0);
+  const totalExpenses = expenses.reduce((s, e) => s + e.amount, 0);
+  const netProfit = totalProfit - totalExpenses;
+  const remainingBudget = totalBudget - totalExpenses;
+
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat-card" style="--accent-color: var(--amber)">
+      <div class="stat-label">Total Budget</div>
+      <div class="stat-value" style="color:var(--amber)">${fmt(totalBudget)}</div>
+      <div class="stat-sub">Target limit mo</div>
+    </div>
+    <div class="stat-card" style="--accent-color: ${remainingBudget >= 0 ? 'var(--teal)' : 'var(--red)'}">
+      <div class="stat-label">Natitirang Budget</div>
+      <div class="stat-value" style="color:${remainingBudget >= 0 ? 'var(--teal)' : 'var(--red)'}">${fmt(remainingBudget)}</div>
+      <div class="stat-sub">${remainingBudget >= 0 ? 'Kaya pa ng bulsa 👍' : 'Over budget ka na! ⚠️'}</div>
+    </div>
+    <div class="stat-card" style="--accent-color: var(--red)">
+      <div class="stat-label">Total Gastos</div>
+      <div class="stat-value" style="color:var(--red)">${fmt(totalExpenses)}</div>
+      <div class="stat-sub">${expenses.length} entries</div>
+    </div>
+    <div class="stat-card" style="--accent-color: var(--teal)">
+      <div class="stat-label">Total Benta</div>
+      <div class="stat-value">${fmt(totalSalesAmt)}</div>
+      <div class="stat-sub">${sales.length} benta</div>
+    </div>
+    <div class="stat-card" style="--accent-color: ${netProfit >= 0 ? 'var(--teal)' : 'var(--red)'}">
+      <div class="stat-label">Net Profit</div>
+      <div class="stat-value" style="color:${netProfit >= 0 ? 'var(--teal)' : 'var(--red)'}">${fmt(netProfit)}</div>
+      <div class="stat-sub">tubo − kabuuang gastos</div>
+    </div>
+  `;
+
+  // Recent Sales
+  const rs = document.getElementById('recent-sales');
+  const recentSales = [...sales].sort((a,b) => b.id - a.id).slice(0, 5);
+  rs.innerHTML = recentSales.length ? recentSales.map(s => `
+    <div class="activity-item">
+      <div>
+        <div class="activity-name">${s.name}</div>
+        <div class="activity-meta">${s.date} · qty ${s.qty}</div>
+      </div>
+      <div class="activity-amount" style="color:var(--accent)">+${fmt(s.profit)}</div>
+    </div>
+  `).join('') : '<div class="empty-state"><div>—</div>Wala pang benta</div>';
+
+  // Recent Expenses
+  const re = document.getElementById('recent-expenses');
+  const recentExp = [...expenses].sort((a,b) => b.id - a.id).slice(0, 5);
+  re.innerHTML = recentExp.length ? recentExp.map(e => `
+    <div class="activity-item">
+      <div>
+        <div class="activity-name">${e.desc}</div>
+        <div class="activity-meta">${e.date} · ${capitalize(e.type)}</div>
+      </div>
+      <div class="activity-amount" style="color:var(--red)">-${fmt(e.amount)}</div>
+    </div>
+  `).join('') : '<div class="empty-state"><div>—</div>Wala pang gastos</div>';
+
+  // Low stock
+  const low = products.filter(p => p.stocks <= 2);
+  const ls = document.getElementById('low-stock-list');
+  ls.innerHTML = low.length ? `<div style="display:flex; flex-wrap:wrap; gap:8px">${low.map(p =>
+    `<span class="badge badge-red" style="font-size:0.8rem; padding:5px 12px">⚠ ${p.name} — ${p.stocks} left</span>`
+  ).join('')}</div>` : `<p style="color:var(--muted); font-size:0.85rem">Lahat ng stock ay sapat pa. 👍</p>`;
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function fmt(n) { return '₱' + (n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function today() { return new Date().toISOString().split('T')[0]; }
+function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+document.getElementById('s-date').value = today();
+document.getElementById('e-date').value = today();
+renderDashboard();
+renderProducts();
+</script>
+</body>
+</html>
