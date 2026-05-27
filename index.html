@@ -250,23 +250,9 @@
         <input type="text" id="p-category" placeholder="e.g. Frame Parts..." />
       </div>
       <div class="form-group">
-        <label>Cost Price (₱)</label>
-        <input type="number" id="p-cost" placeholder="0.00" min="0" oninput="updateProfit()" />
-      </div>
-      <div class="form-group">
-        <label>Selling Price (₱)</label>
-        <input type="number" id="p-sell" placeholder="0.00" min="0" oninput="updateProfit()" />
-      </div>
-      <div class="form-group">
         <label>Stocks (qty)</label>
         <input type="number" id="p-stocks" placeholder="0" min="0" />
       </div>
-    </div>
-    <div class="profit-preview" id="profit-preview" style="display:none">
-      <div class="profit-item">Puhunan: <span id="prev-cost">₱0</span></div>
-      <div class="profit-item">Benta: <span id="prev-sell">₱0</span></div>
-      <div class="profit-item">Tubo bawat piraso: <span id="prev-profit">₱0</span></div>
-      <div class="profit-item">Margin: <span id="prev-margin">0%</span></div>
     </div>
     <div style="margin-top:1rem;">
       <button class="btn btn-primary" onclick="addProduct()">I-save ang Produkto</button>
@@ -279,8 +265,7 @@
   <div class="table-wrap">
     <table>
       <thead><tr>
-        <th>Produkto</th><th>Kategorya</th><th>Cost ₱</th>
-        <th>Sell ₱</th><th>Tubo ₱</th><th>Stocks</th><th>Aksyon</th>
+        <th>Produkto</th><th>Kategorya</th><th>Stocks</th><th>Aksyon</th>
       </tr></thead>
       <tbody id="products-table"></tbody>
     </table>
@@ -304,6 +289,10 @@
       <div class="form-group">
         <label>Dami (qty)</label>
         <input type="number" id="s-qty" placeholder="1" min="1" value="1" oninput="calcSaleTotal()" />
+      </div>
+      <div class="form-group">
+        <label>Cost Price (₱)</label>
+        <input type="number" id="s-cost" placeholder="0.00" min="0" oninput="calcSaleTotal()" />
       </div>
       <div class="form-group">
         <label>Selling Price (₱)</label>
@@ -451,19 +440,13 @@ function updateProfit() {
 function addProduct() {
   const name = document.getElementById('p-name').value.trim();
   const cat = document.getElementById('p-category').value.trim();
-  const cost = parseFloat(document.getElementById('p-cost').value);
-  const sell = parseFloat(document.getElementById('p-sell').value);
   const stocks = parseInt(document.getElementById('p-stocks').value) || 0;
   if (!name) return toast('Maglagay ng pangalan ng produkto!');
-  if (isNaN(cost) || isNaN(sell)) return toast('Maglagay ng presyo!');
-  products.push({ id: Date.now(), name, cat: cat || 'Uncategorized', cost, sell, stocks });
+  products.push({ id: Date.now(), name, cat: cat || 'Uncategorized', stocks });
   save(); renderProducts();
   document.getElementById('p-name').value = '';
   document.getElementById('p-category').value = '';
-  document.getElementById('p-cost').value = '';
-  document.getElementById('p-sell').value = '';
   document.getElementById('p-stocks').value = '';
-  document.getElementById('profit-preview').style.display = 'none';
   toast('✓ Nai-save na ang produkto!');
 }
 
@@ -476,17 +459,12 @@ function deleteProduct(id) {
 
 function renderProducts() {
   const tbody = document.getElementById('products-table');
-  if (!products.length) { tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div>📦</div>Wala pang produkto. Mag-add na!</div></td></tr>'; return; }
+  if (!products.length) { tbody.innerHTML = '<tr><td colspan="4"><div class="empty-state"><div>📦</div>Wala pang produkto. Mag-add na!</div></td></tr>'; return; }
   tbody.innerHTML = products.map(p => {
-    const profit = p.sell - p.cost;
-    const stockClass = p.stocks <= 2 ? 'stocks-low' : 'stocks-ok';
     return `<tr>
       <td><strong>${p.name}</strong></td>
       <td><span class="badge badge-amber">${p.cat}</span></td>
-      <td class="mono">${fmt(p.cost)}</td>
-      <td class="mono">${fmt(p.sell)}</td>
-      <td class="mono" style="color:var(--accent)">${fmt(profit)}</td>
-      <td class="mono ${stockClass}">${p.stocks}</td>
+      <td class="mono">${p.stocks}</td>
       <td>
         <div class="row-actions">
           <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">Del</button>
@@ -501,7 +479,7 @@ function populateSaleDropdown() {
   const sel = document.getElementById('s-product');
   const cur = sel.value;
   sel.innerHTML = '<option value="">— Pumili ng Produkto —</option>' +
-    products.map(p => `<option value="${p.id}" data-cost="${p.cost}" data-sell="${p.sell}" data-stock="${p.stocks}">${p.name} (Stock: ${p.stocks})</option>`).join('');
+    products.map(p => `<option value="${p.id}" data-stock="${p.stocks}">${p.name} (Stock: ${p.stocks})</option>`).join('');
   if (cur) sel.value = cur;
 }
 
@@ -509,7 +487,6 @@ function onSaleProductChange() {
   const sel = document.getElementById('s-product');
   const opt = sel.options[sel.selectedIndex];
   if (opt && opt.value) {
-    document.getElementById('s-price').value = opt.dataset.sell;
     calcSaleTotal();
   } else {
     document.getElementById('sale-preview').style.display = 'none';
@@ -522,7 +499,7 @@ function calcSaleTotal() {
   if (!opt || !opt.value) return;
   const qty = parseInt(document.getElementById('s-qty').value) || 0;
   const price = parseFloat(document.getElementById('s-price').value) || 0;
-  const cost = parseFloat(opt.dataset.cost) || 0;
+  const cost = parseFloat(document.getElementById('s-cost').value) || 0;
   const stock = parseInt(opt.dataset.stock) || 0;
   document.getElementById('sale-preview').style.display = 'flex';
   document.getElementById('sp-cost').textContent = fmt(cost * qty);
@@ -537,6 +514,7 @@ function recordSale() {
   if (!pid) return toast('Pumili ng produkto!');
   const qty = parseInt(document.getElementById('s-qty').value) || 0;
   const price = parseFloat(document.getElementById('s-price').value);
+  const cost = parseFloat(document.getElementById('s-cost').value) || 0;
   const date = document.getElementById('s-date').value || today();
   if (qty <= 0) return toast('Maglagay ng dami!');
   if (isNaN(price)) return toast('Maglagay ng selling price!');
@@ -544,10 +522,12 @@ function recordSale() {
   if (!prod) return toast('Hindi mahanap ang produkto!');
   if (prod.stocks < qty) return toast(`Kulang ang stock! Available: ${prod.stocks}`);
   prod.stocks -= qty;
-  const profit = (price - prod.cost) * qty;
-  sales.push({ id: Date.now(), pid, name: prod.name, qty, price, cost: prod.cost, total: price * qty, profit, date });
+  const profit = (price - cost) * qty;
+  sales.push({ id: Date.now(), pid, name: prod.name, qty, price, cost, total: price * qty, profit, date });
   save(); renderSales(); populateSaleDropdown(); calcSaleTotal();
   document.getElementById('s-qty').value = '1';
+  document.getElementById('s-cost').value = '';
+  document.getElementById('s-price').value = '';
   document.getElementById('sale-preview').style.display = 'none';
   toast(`✓ Nabenta! Tubo: ${fmt(profit)}`);
 }
@@ -630,12 +610,11 @@ function renderDashboard() {
   const budgetInput = document.getElementById('dash-budget-input');
   if(budgetInput) budgetInput.value = totalBudget || '';
 
-  const totalCapital = products.reduce((s, p) => s + p.cost * p.stocks, 0);
   const totalSalesAmt = sales.reduce((s, r) => s + r.total, 0);
   const totalProfit = sales.reduce((s, r) => s + r.profit, 0);
   const totalExpenses = expenses.reduce((s, e) => s + e.amount, 0);
   const netProfit = totalProfit - totalExpenses;
-  const remainingBudget = totalBudget - totalExpenses;
+  const remainingBudget = totalBudget + totalSalesAmt - totalExpenses;
 
   document.getElementById('dash-stats').innerHTML = `
     <div class="stat-card" style="--accent-color: var(--amber)">
